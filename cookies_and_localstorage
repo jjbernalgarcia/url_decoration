@@ -1,0 +1,118 @@
+<script>
+(function() {
+  // ===== CONFIGURATION =====
+  // Configure which cookies to extract, the elements below are an example, you can edit them
+  var cookiesToExtract = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+  
+  // Configure which localStorage keys to extract, the elements below are an example, you can edit them
+  var localStorageToExtract = ['utm_campaign', 'email', 'first_name'];
+  
+  // Target domains to decorate (comma-separated)
+  var targetDomains = 'domain.com, domain2.com';
+  // =========================
+  
+  // Convert comma-separated string to array and trim whitespace
+  var domainsArray = [];
+  var domainsParts = targetDomains.split(',');
+  for (var d = 0; d < domainsParts.length; d++) {
+    var domain = domainsParts[d].replace(/^\s+|\s+$/g, ''); // trim
+    if (domain) {
+      domainsArray.push(domain);
+    }
+  }
+  
+  console.log('Configured domains:', domainsArray);
+  
+  function getCookie(name) {
+    var nameEQ = name + "=";
+    var ca = document.cookie.split(';');
+    for (var i = 0; i < ca.length; i++) {
+      var c = ca[i];
+      while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+      if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+    }
+    return null;
+  }
+  
+  function getLocalStorage(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+  
+  function matchesDomain(href, domainsArray) {
+    for (var i = 0; i < domainsArray.length; i++) {
+      if (href.indexOf(domainsArray[i]) !== -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+  
+  var queryParts = [];
+  var allParamNames = [];
+  
+  // Extract values from cookies
+  for (var i = 0; i < cookiesToExtract.length; i++) {
+    var key = cookiesToExtract[i];
+    var value = getCookie(key);
+    if (value) {
+      queryParts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
+      allParamNames.push(key);
+    }
+  }
+  
+  // Extract values from localStorage
+  for (var j = 0; j < localStorageToExtract.length; j++) {
+    var lsKey = localStorageToExtract[j];
+    var lsValue = getLocalStorage(lsKey);
+    if (lsValue) {
+      queryParts.push(encodeURIComponent(lsKey) + '=' + encodeURIComponent(lsValue));
+      allParamNames.push(lsKey);
+    }
+  }
+  
+  console.log('Parameters to append:', queryParts);
+  
+  if (queryParts.length === 0) {
+    console.log('No parameters found in cookies or localStorage');
+    return;
+  }
+  
+  // Find all links pointing to any of the target domains
+  var links = document.getElementsByTagName('a');
+  var decoratedCount = 0;
+  
+  for (var k = 0; k < links.length; k++) {
+    var link = links[k];
+    if (!link.href) continue;
+    
+    // Check if the link points to any of the target domains
+    if (matchesDomain(link.href, domainsArray)) {
+      console.log('Found matching link:', link.href);
+      
+      // Avoid appending again if any of the params is already present
+      var hasParam = false;
+      for (var m = 0; m < allParamNames.length; m++) {
+        if (link.href.indexOf(allParamNames[m] + '=') !== -1) {
+          hasParam = true;
+          break;
+        }
+      }
+      
+      if (!hasParam) {
+        var separator = link.href.indexOf('?') !== -1 ? '&' : '?';
+        link.href = link.href + separator + queryParts.join('&');
+        decoratedCount++;
+        console.log('Decorated link:', link.href);
+      } else {
+        console.log('Link already has parameters, skipping:', link.href);
+      }
+    }
+  }
+  
+  console.log('Total links decorated:', decoratedCount);
+})();
+</script>
